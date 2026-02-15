@@ -1,0 +1,68 @@
+@startuml Library Management System - Sequence Diagram (Return Book Process)
+
+skinparam sequence {
+    ArrowColor #2E7D32
+    LifeLineBorderColor #2E7D32
+    ParticipantBackgroundColor #E8F5E9
+    ParticipantBorderColor #2E7D32
+}
+
+title Sequence Diagram: Book Return Process
+
+actor Member as M
+actor Librarian as L
+participant "Library\nSystem" as LS
+participant "Borrow\nRecord" as BR
+participant "Fine\nCalculator" as FC
+participant "Book\nCatalog" as BC
+participant "Notification\nService" as NS
+database "Database" as DB
+
+== Book Return ==
+M -> L : presents book for return
+L -> LS : scanBook(bookId)
+LS -> BR : findActiveBorrow(bookId, memberId)
+BR -> DB : queryActiveRecord()
+DB --> BR : borrowRecord found
+BR --> LS : record details\n(borrowDate, dueDate)
+
+== Fine Check ==
+LS -> FC : checkOverdue(dueDate, today)
+
+alt Book is Overdue
+    FC --> LS : overdue by 5 days
+    LS -> FC : calculateFine(daysOverdue)
+    FC --> LS : fine = $2.50
+    LS -> DB : createFine(memberId, amount)
+    DB --> LS : fine recorded
+    LS --> L : display fine: $2.50
+    L --> M : inform about fine
+else Book is On Time
+    FC --> LS : not overdue
+end
+
+== Process Return ==
+LS -> BR : markReturned(recordId)
+BR -> DB : updateRecord(returnDate, status="returned")
+DB --> BR : record updated
+BR --> LS : return processed
+
+LS -> BC : updateAvailability(bookId, +1)
+BC -> DB : incrementCopies(bookId)
+DB --> BC : updated
+
+== Check Reservations ==
+LS -> DB : checkReservations(bookId)
+
+alt Reservation Exists
+    DB --> LS : reservation found (memberId=202)
+    LS -> NS : sendNotification(memberId=202,\n"Book now available")
+    NS -> DB : saveNotification()
+    DB --> NS : saved
+    NS --> LS : notification sent
+end
+
+LS --> L : return confirmed
+L --> M : return receipt
+
+@enduml

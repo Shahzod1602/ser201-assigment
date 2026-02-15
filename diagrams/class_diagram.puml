@@ -1,0 +1,135 @@
+@startuml Library Management System - Class Diagram
+
+skinparam class {
+    BackgroundColor #E3F2FD
+    BorderColor #1565C0
+    ArrowColor #0D47A1
+}
+skinparam stereotypeCBackgroundColor #BBDEFB
+
+title Library Management System - Class Diagram
+
+abstract class User {
+    - userId : int
+    - name : String
+    - email : String
+    - phone : String
+    - address : String
+    + login() : boolean
+    + logout() : void
+    + updateProfile() : void
+}
+
+class Member {
+    - memberId : int
+    - membershipDate : Date
+    - membershipType : String
+    - maxBooksAllowed : int
+    - currentBorrowedCount : int
+    + searchBook(query : String) : List<Book>
+    + borrowBook(book : Book) : boolean
+    + returnBook(book : Book) : void
+    + reserveBook(book : Book) : boolean
+    + viewHistory() : List<BorrowRecord>
+    + payFine(amount : double) : boolean
+}
+
+class Librarian {
+    - employeeId : int
+    - department : String
+    - hireDate : Date
+    + addBook(book : Book) : void
+    + removeBook(book : Book) : void
+    + manageMembers() : void
+    + processReturn(record : BorrowRecord) : void
+    + processBorrow(member : Member, book : Book) : BorrowRecord
+}
+
+class Admin {
+    - adminLevel : int
+    + manageUsers() : void
+    + generateReport(type : String) : Report
+    + configureSytem() : void
+    + viewStatistics() : Map
+}
+
+class Book {
+    - bookId : int
+    - ISBN : String
+    - title : String
+    - author : String
+    - publisher : String
+    - publicationYear : int
+    - genre : String
+    - totalCopies : int
+    - availableCopies : int
+    + getDetails() : String
+    + isAvailable() : boolean
+    + updateCopies(count : int) : void
+}
+
+class BorrowRecord {
+    - recordId : int
+    - borrowDate : Date
+    - dueDate : Date
+    - returnDate : Date
+    - status : String
+    + calculateFine() : double
+    + extendDueDate(days : int) : void
+    + markReturned() : void
+    + isOverdue() : boolean
+}
+
+class Reservation {
+    - reservationId : int
+    - reservationDate : Date
+    - expiryDate : Date
+    - status : String
+    + cancel() : void
+    + notify() : void
+    + isExpired() : boolean
+}
+
+class Fine {
+    - fineId : int
+    - amount : double
+    - reason : String
+    - dateIssued : Date
+    - isPaid : boolean
+    + processPayment(amount : double) : boolean
+    + waiveFine() : void
+}
+
+class Library {
+    - libraryId : int
+    - name : String
+    - location : String
+    + getBookCatalog() : List<Book>
+    + searchBooks(query : String) : List<Book>
+    + getTotalMembers() : int
+}
+
+class Notification {
+    - notificationId : int
+    - message : String
+    - dateSent : Date
+    - type : String
+    - isRead : boolean
+    + send() : void
+    + markRead() : void
+}
+
+User <|-- Member
+User <|-- Librarian
+User <|-- Admin
+
+Library "1" *-- "many" Book : contains
+Member "1" -- "many" BorrowRecord : has
+Book "1" -- "many" BorrowRecord : referenced in
+Member "1" -- "many" Reservation : makes
+Book "1" -- "many" Reservation : reserved for
+BorrowRecord "1" -- "0..1" Fine : may generate
+Member "1" -- "many" Notification : receives
+Member "1" -- "many" Fine : owes
+
+@enduml

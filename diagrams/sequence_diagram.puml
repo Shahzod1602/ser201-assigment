@@ -1,0 +1,79 @@
+@startuml Library Management System - Sequence Diagram (Borrow Book Process)
+
+skinparam sequence {
+    ArrowColor #1565C0
+    LifeLineBorderColor #1565C0
+    ParticipantBackgroundColor #E3F2FD
+    ParticipantBorderColor #1565C0
+}
+
+title Sequence Diagram: Book Borrowing Process
+
+actor Member as M
+participant "Library\nSystem" as LS
+participant "Book\nCatalog" as BC
+participant "Member\nAccount" as MA
+participant "Borrow\nRecord" as BR
+database "Database" as DB
+
+== Authentication ==
+M -> LS : login(email, password)
+LS -> DB : validateCredentials()
+DB --> LS : credentials valid
+LS --> M : login successful
+
+== Search Book ==
+M -> LS : searchBook("Data Structures")
+LS -> BC : findBooks(query)
+BC -> DB : queryBooks(query)
+DB --> BC : return matching books
+BC --> LS : bookList
+LS --> M : display search results
+
+== Check Availability ==
+M -> LS : selectBook(bookId)
+LS -> BC : checkAvailability(bookId)
+BC -> DB : getBookStatus(bookId)
+DB --> BC : availableCopies = 3
+BC --> LS : book is available
+
+alt Book is Available
+    LS --> M : show "Book Available - Borrow?"
+
+    == Borrow Process ==
+    M -> LS : requestBorrow(bookId)
+    LS -> MA : checkBorrowLimit(memberId)
+    MA -> DB : getCurrentBorrowCount()
+    DB --> MA : borrowedCount = 2
+    MA --> LS : within limit (max: 5)
+
+    LS -> MA : checkOutstandingFines(memberId)
+    MA -> DB : getFines(memberId)
+    DB --> MA : no outstanding fines
+    MA --> LS : no fines
+
+    LS -> BR : createBorrowRecord(memberId, bookId)
+    BR -> DB : insertRecord(borrowDate, dueDate)
+    DB --> BR : recordId = 1045
+    BR --> LS : record created
+
+    LS -> BC : updateAvailability(bookId, -1)
+    BC -> DB : decrementCopies(bookId)
+    DB --> BC : updated (availableCopies = 2)
+    BC --> LS : availability updated
+
+    LS --> M : borrowing confirmed\n(Due Date: 2 weeks)
+
+else Book is NOT Available
+    LS --> M : show "Book Unavailable"
+    M -> LS : requestReservation(bookId)
+    LS -> DB : createReservation(memberId, bookId)
+    DB --> LS : reservation confirmed
+    LS --> M : "You will be notified\nwhen available"
+end
+
+== Logout ==
+M -> LS : logout()
+LS --> M : session ended
+
+@enduml
